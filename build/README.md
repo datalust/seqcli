@@ -7,7 +7,7 @@ This directory holds the PowerShell scripts that build, test, package, and publi
 | `Build.Common.ps1` | (dot-sourced by the others) | Version number helpers |
 | `Build.Windows.ps1` | Windows | Release archives for every platform, the `seqcli` .NET tool package, generated docs |
 | `Build.Linux.ps1` | Linux | Nothing; runs the unit tests and the end-to-end tests against a Seq Docker container |
-| `Build.Docker.ps1` | Linux | `datalust/seqcli-ci` Docker images for `linux/amd64` and `linux/arm64` |
+| `Build.Docker.ps1` | Linux | `datalust/seqcli` Docker images for `linux/amd64` and `linux/arm64` |
 | `Build.Npm.ps1` | Linux (any OS locally) | `@datalust/seqcli` and `@datalust/seqcli-<rid>` npm packages |
 | `Build.Release.ps1` | Linux (any OS locally) | Draft GitHub release `v<version>` with the CI artifacts attached |
 
@@ -69,11 +69,9 @@ NuGet and npm use [trusted publishing](https://learn.microsoft.com/nuget/nuget-o
 |---|---|---|---|---|
 | Pull request | no | no | no | no |
 | Push to `dev` | no | no | no | no |
-| Push to `main` | yes, `v<version>` | release version | `datalust/seqcli-ci:<version>` | release, dist-tag `latest` |
-| Manual run, `publish` checked | yes (prerelease unless on `main`) | prerelease version unless on `main` | `datalust/seqcli-ci:<version>` | prerelease (dist-tag `dev`) unless on `main` |
+| Push to `main` | yes, `v<version>` | release version | `datalust/seqcli:<version>` | release, dist-tag `latest` |
+| Manual run, `publish` checked | yes (prerelease unless on `main`) | prerelease version unless on `main` | `datalust/seqcli:<version>` | prerelease (dist-tag `dev`) unless on `main` |
 | Manual run, `publish` unchecked | no (CI skips its jobs) | no | no | no |
-
-Note that `Build.Docker.ps1` always pushes to the `datalust/seqcli-ci` repository (the image name with a `-ci` suffix), never directly to `datalust/seqcli`. Promoting an image to the public `datalust/seqcli` repository, and tagging it `latest`, is a separate step outside this repository.
 
 To publish a release from `dev` (for example a preview build), run the workflow manually from the Actions tab with the **Publish a GitHub release and packages** input checked; this also publishes to NuGet, npm and Docker Hub. The release is marked as a prerelease because the branch is not `main`.
 
