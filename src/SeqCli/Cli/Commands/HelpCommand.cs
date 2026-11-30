@@ -33,7 +33,7 @@ class HelpCommand : Command
     readonly IEnumerable<Meta<Lazy<Command>, CommandMetadata>> _allCommands;
     bool _markdown;
     FeatureVisibility _included = FeatureVisibility.Visible;
-    
+
     public HelpCommand(IEnumerable<Meta<Lazy<Command>, CommandMetadata>> allCommands)
     {
         _allCommands = allCommands.OrderBy(c => c.Metadata.Name).ToList();
@@ -52,20 +52,20 @@ class HelpCommand : Command
             .OrderBy(c => c.Metadata.Name)
             .ThenBy(c => c.Metadata.SubCommand)
             .ToList();
-        
+
         var ea = Assembly.GetEntryAssembly();
         // ReSharper disable once PossibleNullReferenceException
         var name = ea!.GetName().Name!;
-            
+
         if (_markdown)
         {
             if (unrecognized.Length != 0)
                 return base.Run(unrecognized);
-                
+
             PrintMarkdownHelp(name, orderedCommands);
             return Task.FromResult(0);
         }
-            
+
         string? topLevelCommand = null;
         if (unrecognized.Length > 0)
         {
@@ -91,7 +91,7 @@ class HelpCommand : Command
                     Console.WriteLine($"  {cmd.Metadata.Example}");
                     Console.WriteLine();
                 }
-                    
+
                 cmd.Value.Value.PrintUsage();
                 return Task.FromResult(0);
             }
@@ -101,7 +101,7 @@ class HelpCommand : Command
             PrintHelp(name, topLevelCommand, orderedCommands);
         else
             PrintHelp(name, orderedCommands);
-            
+
         return Task.FromResult(0);
     }
 
@@ -163,7 +163,7 @@ class HelpCommand : Command
                 Console.WriteLine();
                 Console.WriteLine();
             }
-            
+
             Console.WriteLine(cmd.Metadata.HelpText + ".");
             Console.WriteLine();
 

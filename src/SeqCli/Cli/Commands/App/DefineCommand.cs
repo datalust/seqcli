@@ -37,7 +37,7 @@ class DefineCommand : Command
 
         Options.Add(
             "type=",
-            "The [SeqApp] plug-in type name; defaults to scanning assemblies for a single type marked with this attribute",
+            "The `[SeqApp]` plug-in type name; defaults to scanning assemblies for a single type marked with this attribute",
             t => _type = ArgumentString.Normalize(t));
 
         Options.Add(

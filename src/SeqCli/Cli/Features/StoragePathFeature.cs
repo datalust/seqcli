@@ -8,7 +8,7 @@ namespace SeqCli.Cli.Features;
 class StoragePathFeature : CommandFeature
 {
     const string StoragePathVarName = "SEQCLI_STORAGE_PATH";
-    
+
     string? _storageRoot;
     readonly Func<string, string?> _getEnvironmentVariable;
 
@@ -31,14 +31,14 @@ class StoragePathFeature : CommandFeature
 
             if (_getEnvironmentVariable(StoragePathVarName) is {} fromVar && !string.IsNullOrWhiteSpace(fromVar))
                 return fromVar;
-            
+
             if (TryQueryInstalledStorageRoot() is { } installed)
                 return installed;
-            
-            return GetDefaultStorageRoot();
+
+            return Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         }
     }
-        
+
     public string ConfigFilePath => Path.Combine(StorageRootPath, "SeqCli.json");
 
     public string BufferPath => Path.Combine(StorageRootPath, "SeqCli", "Buffer");
@@ -49,14 +49,9 @@ class StoragePathFeature : CommandFeature
     {
         options.Add("storage=",
             $"The folder where `SeqCli.json` and other data will be stored; falls back to `{StoragePathVarName}` from " +
-            $"the environment, then the `seqcli forwarder` service's configured storage path (Windows only), then " +
-            "`" + GetDefaultStorageRoot() + "`",
+            "the environment, then the `seqcli forwarder` service's configured storage path (Windows only), then " +
+            "the current user's home directory",
             v => _storageRoot = Path.GetFullPath(v));
-    }
-
-    static string GetDefaultStorageRoot()
-    {
-        return Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
     }
 
     static string? TryQueryInstalledStorageRoot()
