@@ -37,7 +37,7 @@ class RunCommand : Command
     string?
         _type,
         _seqInstanceName;
-        
+
     readonly Dictionary<string, string> _settings = new();
 
     public RunCommand()
@@ -52,7 +52,7 @@ class RunCommand : Command
 
         Options.Add(
             "type=",
-            "The [SeqApp] plug-in type name; defaults to scanning assemblies for a single type marked with this attribute",
+            "The `[SeqApp]` plug-in type name; defaults to scanning assemblies for a single type marked with this attribute",
             t => _type = ArgumentString.Normalize(t));
 
         Options.Add(
@@ -64,14 +64,14 @@ class RunCommand : Command
                 var valueText = v?.Trim();
                 _settings.Add(name, valueText ?? "");
             });
-            
+
         // Important note, this conflicts with the `--storage` argument accepted by the majority of other commands; changing
         // this requires an update to Seq, which uses this command for hosting .NET apps.
         Options.Add(
             "storage=",
             "A directory in which app-specific data can be stored; defaults to the current directory",
             d => _storage = ArgumentString.Normalize(d) ?? _storage);
-            
+
         Options.Add("s=|server=",
             "The URL of the Seq server, used only for app configuration (no connection is made to the server); by default the `connection.serverUrl` value will be used",
             v => _serverUrl = ArgumentString.Normalize(v) ?? _serverUrl);
@@ -103,9 +103,9 @@ class RunCommand : Command
     {
         if (!_readEnv)
             return await AppHost.Run(_dir, _settings, _storage, _serverUrl, _appInstanceId, _appInstanceTitle, _seqInstanceName, _type);
-            
+
         var fromEnv = AppEnvironment.ReadStandardEnvironment();
-        return await AppHost.Run(_dir, fromEnv.Settings, fromEnv.StoragePath, fromEnv.ServerUrl, 
+        return await AppHost.Run(_dir, fromEnv.Settings, fromEnv.StoragePath, fromEnv.ServerUrl,
             fromEnv.AppInstanceId, fromEnv.AppInstanceTitle, fromEnv.SeqInstanceName, _type);
     }
 }

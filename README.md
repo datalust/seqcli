@@ -164,6 +164,7 @@ Available commands:
    - [`dashboard remove`](#dashboard-remove) &mdash; Remove a dashboard from the server.
    - [`dashboard render`](#dashboard-render) &mdash; Produce a CSV or JSON result set from a dashboard chart.
  - [`diagnostics ingestionlog`](#diagnostics-ingestionlog) &mdash; Retrieve the ingestion log.
+ - [`events delete`](#events-delete) &mdash; Delete log events that match a given date range or filter.
  - `expressionindex`
    - [`expressionindex create`](#expressionindex-create) &mdash; Create an expression index.
    - [`expressionindex list`](#expressionindex-list) &mdash; List expression indexes.
@@ -191,6 +192,13 @@ Available commands:
    - [`license apply`](#license-apply) &mdash; Apply a license to the Seq server.
    - [`license show`](#license-show) &mdash; Shows license applied to the Seq server.
  - [`log`](#log) &mdash; Send a structured log event to the server.
+ - `mcp`
+   - [`mcp install`](#mcp-install) &mdash; Install or update the Seq MCP server for an agent.
+   - [`mcp run`](#mcp-run) &mdash; Run an MCP (Model Context Protocol) server on STDIO.
+ - `metrics`
+   - [`metrics dimensions`](#metrics-dimensions) &mdash; List the dimensions associated with a given metric.
+   - [`metrics dimensionvalues`](#metrics-dimensionvalues) &mdash; List distinct values for a metric dimension.
+   - [`metrics search`](#metrics-search) &mdash; List available metric definitions.
  - `node`
    - [`node health`](#node-health) &mdash; Probe a Seq node's `/health` endpoint, and print the returned HTTP status code, or 'Unreachable' if the endpoint could not be queried; note that no API key is required.
    - [`node list`](#node-list) &mdash; List nodes in the Seq cluster.
@@ -199,7 +207,7 @@ Available commands:
    - [`profile create`](#profile-create) &mdash; Create or replace a connection profile.
    - [`profile list`](#profile-list) &mdash; List connection profiles.
    - [`profile remove`](#profile-remove) &mdash; Remove a connection profile.
- - [`query`](#query) &mdash; Execute an SQL query and receive results in CSV format.
+ - [`query`](#query) &mdash; Execute a query and receive results in CSV, JSON, or native format.
  - `retention`
    - [`retention create`](#retention-create) &mdash; Create a retention policy.
    - [`retention list`](#retention-list) &mdash; List retention policies.
@@ -210,6 +218,7 @@ Available commands:
    - [`sample setup`](#sample-setup) &mdash; Configure a Seq instance with sample dashboards, signals, users, and so on.
  - [`search`](#search) &mdash; Retrieve log events that match a given filter.
  - `setting`
+   - [`setting apply`](#setting-apply) &mdash; Change a batch of runtime-configurable server settings together.
    - [`setting clear`](#setting-clear) &mdash; Clear a runtime-configurable server setting.
    - [`setting names`](#setting-names) &mdash; Print the names of all supported settings.
    - [`setting set`](#setting-set) &mdash; Change a runtime-configurable server setting.
@@ -220,6 +229,7 @@ Available commands:
    - [`signal list`](#signal-list) &mdash; List available signals.
    - [`signal remove`](#signal-remove) &mdash; Remove a signal from the server.
    - [`signal update`](#signal-update) &mdash; Update an existing signal.
+ - [`skills install`](#skills-install) &mdash; Install or update Seq agent skills.
  - [`tail`](#tail) &mdash; Stream log events matching a filter.
  - `template`
    - [`template export`](#template-export) &mdash; Export entities into template files.
@@ -231,6 +241,11 @@ Available commands:
    - [`user remove`](#user-remove) &mdash; Remove a user from the server.
    - [`user update`](#user-update) &mdash; Update an existing user.
  - [`version`](#version) &mdash; Print the current executable version.
+ - `view`
+   - [`view create`](#view-create) &mdash; Create a metrics view.
+   - [`view list`](#view-list) &mdash; List available metrics views.
+   - [`view remove`](#view-remove) &mdash; Remove a metrics view from the server.
+   - [`view update`](#view-update) &mdash; Update an existing metrics view.
  - `workspace`
    - [`workspace create`](#workspace-create) &mdash; Create a workspace.
    - [`workspace list`](#workspace-list) &mdash; List available workspaces.
@@ -259,7 +274,7 @@ seqcli alert create -t 'Too many errors' --select "count(*) as errors" --from st
 |       `--group-by=VALUE` | An expression to group measurements by, for example `ServiceName` or `ServiceName ci as service`; the `ci` modifier makes the grouping case-insensitive; this argument can be used multiple times |
 |       `--window=VALUE` | The measurement window over which the alert condition is evaluated, as a duration, for example `1m` or `1h` |
 |       `--having=VALUE` | The alert condition; a predicate over the grouped measurements, for example `errors > 10` |
-|       `--notification-level=VALUE` | The level of the notifications raised by the alert, for example `Warning` or `Error` |
+|       `--notification-level=VALUE` | The level of the notifications raised by the alert, for example `Warning` or `Error`; the default is `Error` |
 |       `--suppression-time=VALUE` | A duration for which notifications are suppressed after the alert triggers, for example `10m` or `1h` |
 |       `--notification-app=VALUE` | The id of an app instance that will be notified when the alert triggers; this argument can be used multiple times |
 |       `--protected` | Specify that the alert is editable only by administrators |
@@ -477,7 +492,7 @@ seqcli app define -d "./bin/Debug/netstandard2.2"
 | Option | Description |
 | ------ | ----------- |
 | `-d`, `--directory=VALUE` | The directory containing .NET Standard assemblies; defaults to the current directory |
-|       `--type=VALUE` | The [SeqApp] plug-in type name; defaults to scanning assemblies for a single type marked with this attribute |
+|       `--type=VALUE` | The `[SeqApp]` plug-in type name; defaults to scanning assemblies for a single type marked with this attribute |
 |       `--indented` | Format the definition over multiple lines with indentation |
 
 ### `app install`
@@ -538,7 +553,7 @@ seqcli tail --json | seqcli app run -d "./bin/Debug/netstandard2.2" -p ToAddress
 | Option | Description |
 | ------ | ----------- |
 | `-d`, `--directory=VALUE` | The directory containing .NET Standard assemblies; defaults to the current directory |
-|       `--type=VALUE` | The [SeqApp] plug-in type name; defaults to scanning assemblies for a single type marked with this attribute |
+|       `--type=VALUE` | The `[SeqApp]` plug-in type name; defaults to scanning assemblies for a single type marked with this attribute |
 | `-p`, `--property=NAME=VALUE` | Specify name/value settings for the app, e.g. `-p ToAddress=example@example.com -p Subject="Alert!"` |
 |       `--storage=VALUE` | A directory in which app-specific data can be stored; defaults to the current directory |
 | `-s`, `--server=VALUE` | The URL of the Seq server, used only for app configuration (no connection is made to the server); by default the `connection.serverUrl` value will be used |
@@ -820,6 +835,7 @@ seqcli dashboard render -i dashboard-159 -c 'Response Time (ms)' --last 7d --by 
 |       `--signal=VALUE` | A signal expression or list of intersected signal ids to apply, for example `signal-1,signal-2` |
 |       `--timeout=VALUE` | The execution timeout in milliseconds |
 |       `--json` | Print output in newline-delimited JSON (the default is plain text) |
+|       `--native` | Print output using Seq's native value syntax (ideal for agent usage) |
 |       `--no-color` | Don't colorize text output |
 |       `--force-color` | Force redirected output to have ANSI color (unless `--no-color` is also specified) |
 |       `--storage=VALUE` | The folder where `SeqCli.json` and other data will be stored; falls back to `SEQCLI_STORAGE_PATH` from the environment, then the `seqcli forwarder` service's configured storage path (Windows only), then the current user's home directory |
@@ -843,6 +859,27 @@ seqcli diagnostics ingestionlog
 | `-a`, `--apikey=VALUE` | The API key to use when connecting to the server; by default the `connection.apiKey` config value will be used |
 |       `--profile=VALUE` | A connection profile to use; by default the `connection.serverUrl` and `connection.apiKey` config values will be used |
 |       `--storage=VALUE` | The folder where `SeqCli.json` and other data will be stored; falls back to `SEQCLI_STORAGE_PATH` from the environment, then the `seqcli forwarder` service's configured storage path (Windows only), then the current user's home directory |
+
+### `events delete`
+
+Delete log events that match a given date range or filter.
+
+Example:
+
+```
+seqcli events delete --start "2026-01-01T00:00:00Z" --end "2026-01-31T23:59:59Z"
+```
+
+| Option | Description |
+| ------ | ----------- |
+| `-f`, `--filter=VALUE` | A filter to apply to deletion, for example `Host = 'xmpweb-01.example.com'` |
+|       `--start=VALUE` | ISO 8601 date/time to query from |
+|       `--end=VALUE` | ISO 8601 date/time to query to |
+|       `--storage=VALUE` | The folder where `SeqCli.json` and other data will be stored; falls back to `SEQCLI_STORAGE_PATH` from the environment, then the `seqcli forwarder` service's configured storage path (Windows only), then the current user's home directory |
+|       `--signal=VALUE` | A signal expression or list of intersected signal ids to apply, for example `signal-1,signal-2` |
+| `-s`, `--server=VALUE` | The URL of the Seq server; by default the `connection.serverUrl` config value will be used |
+| `-a`, `--apikey=VALUE` | The API key to use when connecting to the server; by default the `connection.apiKey` config value will be used |
+|       `--profile=VALUE` | A connection profile to use; by default the `connection.serverUrl` and `connection.apiKey` config values will be used |
 
 ### `expressionindex create`
 
@@ -991,7 +1028,7 @@ seqcli feed update --json '{...}'
 
 ### `forwarder install`
 
-> Preview command: only available when the `--pre` command-line flag is specified. This command is supported on **Windows** platforms only.
+> This command is supported on **Windows** platforms only.
 
 Install the forwarder as a Windows service.
 
@@ -1004,13 +1041,11 @@ Install the forwarder as a Windows service.
 
 ### `forwarder restart`
 
-> Preview command: only available when the `--pre` command-line flag is specified. This command is supported on **Windows** platforms only.
+> This command is supported on **Windows** platforms only.
 
 Restart the forwarder Windows service.
 
 ### `forwarder run`
-
-> Preview command: only available when the `--pre` command-line flag is specified.
 
 Listen on an HTTP endpoint and forward ingested logs to Seq.
 
@@ -1025,25 +1060,23 @@ Listen on an HTTP endpoint and forward ingested logs to Seq.
 
 ### `forwarder start`
 
-> Preview command: only available when the `--pre` command-line flag is specified. This command is supported on **Windows** platforms only.
+> This command is supported on **Windows** platforms only.
 
 Start the forwarder Windows service.
 
 ### `forwarder status`
 
-> Preview command: only available when the `--pre` command-line flag is specified. This command is supported on **Windows** platforms only.
+> This command is supported on **Windows** platforms only.
 
 Show the status of the forwarder Windows service.
 
 ### `forwarder stop`
 
-> Preview command: only available when the `--pre` command-line flag is specified. This command is supported on **Windows** platforms only.
+> This command is supported on **Windows** platforms only.
 
 Stop the forwarder Windows service.
 
 ### `forwarder truncate`
-
-> Preview command: only available when the `--pre` command-line flag is specified.
 
 Empty the forwarder's persistent log buffer.
 
@@ -1054,7 +1087,7 @@ Empty the forwarder's persistent log buffer.
 
 ### `forwarder uninstall`
 
-> Preview command: only available when the `--pre` command-line flag is specified. This command is supported on **Windows** platforms only.
+> This command is supported on **Windows** platforms only.
 
 Uninstall the forwarder Windows service.
 
@@ -1201,6 +1234,111 @@ seqcli log -m 'Hello, {Name}!' -p Name=World -p App=Test
 |       `--profile=VALUE` | A connection profile to use; by default the `connection.serverUrl` and `connection.apiKey` config values will be used |
 |       `--storage=VALUE` | The folder where `SeqCli.json` and other data will be stored; falls back to `SEQCLI_STORAGE_PATH` from the environment, then the `seqcli forwarder` service's configured storage path (Windows only), then the current user's home directory |
 
+### `mcp install`
+
+Install or update the Seq MCP server for an agent.
+
+Example:
+
+```
+seqcli mcp install --global --agent claude
+```
+
+| Option | Description |
+| ------ | ----------- |
+| `-g`, `--global` | Install for the current user globally; the default is to install into the current project directory |
+| `-a`, `--agent=VALUE` | The agent name to install the MCP server for; the default is the generic name `agents` - known values are: claude, windsurf, vscode, copilot, qwen, gemini, zed, amazonq, and roo |
+|       `--profile=VALUE` | A connection profile to use; by default the `connection.serverUrl` and `connection.apiKey` config values will be used |
+
+### `mcp run`
+
+Run an MCP (Model Context Protocol) server on STDIO.
+
+| Option | Description |
+| ------ | ----------- |
+| `-s`, `--server=VALUE` | The URL of the Seq server; by default the `connection.serverUrl` config value will be used |
+| `-a`, `--apikey=VALUE` | The API key to use when connecting to the server; by default the `connection.apiKey` config value will be used |
+|       `--profile=VALUE` | A connection profile to use; by default the `connection.serverUrl` and `connection.apiKey` config values will be used |
+|       `--storage=VALUE` | The folder where `SeqCli.json` and other data will be stored; falls back to `SEQCLI_STORAGE_PATH` from the environment, then the `seqcli forwarder` service's configured storage path (Windows only), then the current user's home directory |
+|       `--debug` | Write diagnostic messages from the MCP server back through the connection |
+
+### `metrics dimensions`
+
+List the dimensions associated with a given metric.
+
+Example:
+
+```
+seqcli metrics dimensions -m http.response.status_code
+```
+
+| Option | Description |
+| ------ | ----------- |
+| `-m`, `--metric=VALUE` | A metric name, for example `hats-sold` or `http.request.duration`; omit to list dimensions for all metrics |
+| `-c`, `--count=VALUE` | The maximum number of dimensions to retrieve; the default is 30 |
+|       `--start=VALUE` | ISO 8601 date/time to query from |
+|       `--end=VALUE` | ISO 8601 date/time to query to |
+|       `--json` | Print output in newline-delimited JSON (the default is plain text) |
+|       `--no-color` | Don't colorize text output |
+|       `--force-color` | Force redirected output to have ANSI color (unless `--no-color` is also specified) |
+|       `--storage=VALUE` | The folder where `SeqCli.json` and other data will be stored; falls back to `SEQCLI_STORAGE_PATH` from the environment, then the `seqcli forwarder` service's configured storage path (Windows only), then the current user's home directory |
+|       `--trace` | Enable detailed (server-side) query tracing |
+| `-s`, `--server=VALUE` | The URL of the Seq server; by default the `connection.serverUrl` config value will be used |
+| `-a`, `--apikey=VALUE` | The API key to use when connecting to the server; by default the `connection.apiKey` config value will be used |
+|       `--profile=VALUE` | A connection profile to use; by default the `connection.serverUrl` and `connection.apiKey` config values will be used |
+
+### `metrics dimensionvalues`
+
+List distinct values for a metric dimension.
+
+Example:
+
+```
+seqcli metrics dimensionvalues --accessor @Resource.service.name
+```
+
+| Option | Description |
+| ------ | ----------- |
+| `-d`, `--accessor=VALUE` | The dimension accessor, e.g. `cpu.mode` |
+| `-c`, `--count=VALUE` | The maximum number of dimensions to retrieve; the default is 30 |
+|       `--start=VALUE` | ISO 8601 date/time to query from |
+|       `--end=VALUE` | ISO 8601 date/time to query to |
+|       `--json` | Print output in newline-delimited JSON (the default is plain text) |
+|       `--native` | Print output using Seq's native value syntax (ideal for agent usage) |
+|       `--no-color` | Don't colorize text output |
+|       `--force-color` | Force redirected output to have ANSI color (unless `--no-color` is also specified) |
+|       `--storage=VALUE` | The folder where `SeqCli.json` and other data will be stored; falls back to `SEQCLI_STORAGE_PATH` from the environment, then the `seqcli forwarder` service's configured storage path (Windows only), then the current user's home directory |
+|       `--trace` | Enable detailed (server-side) query tracing |
+| `-s`, `--server=VALUE` | The URL of the Seq server; by default the `connection.serverUrl` config value will be used |
+| `-a`, `--apikey=VALUE` | The API key to use when connecting to the server; by default the `connection.apiKey` config value will be used |
+|       `--profile=VALUE` | A connection profile to use; by default the `connection.serverUrl` and `connection.apiKey` config values will be used |
+
+### `metrics search`
+
+List available metric definitions.
+
+Example:
+
+```
+seqcli metrics search -f "@Resource.service.name = 'proxy'" -c 512
+```
+
+| Option | Description |
+| ------ | ----------- |
+| `-f`, `--filter=VALUE` | A filter to apply to the search, including metric name/description text in double quotes, for example `"cpu" and Host = 'xmpweb-01.example.com'` |
+| `-g`, `--group=VALUE` | Group key for metric definition breakdown; this argument can be used multiple times |
+| `-c`, `--count=VALUE` | The maximum number of metric definitions to retrieve; the default is 30 |
+|       `--start=VALUE` | ISO 8601 date/time to query from |
+|       `--end=VALUE` | ISO 8601 date/time to query to |
+|       `--json` | Print output in newline-delimited JSON (the default is plain text) |
+|       `--no-color` | Don't colorize text output |
+|       `--force-color` | Force redirected output to have ANSI color (unless `--no-color` is also specified) |
+|       `--storage=VALUE` | The folder where `SeqCli.json` and other data will be stored; falls back to `SEQCLI_STORAGE_PATH` from the environment, then the `seqcli forwarder` service's configured storage path (Windows only), then the current user's home directory |
+|       `--trace` | Enable detailed (server-side) query tracing |
+| `-s`, `--server=VALUE` | The URL of the Seq server; by default the `connection.serverUrl` config value will be used |
+| `-a`, `--apikey=VALUE` | The API key to use when connecting to the server; by default the `connection.apiKey` config value will be used |
+|       `--profile=VALUE` | A connection profile to use; by default the `connection.serverUrl` and `connection.apiKey` config values will be used |
+
 ### `node health`
 
 Probe a Seq node's `/health` endpoint, and print the returned HTTP status code, or 'Unreachable' if the endpoint could not be queried; note that no API key is required.
@@ -1313,7 +1451,7 @@ seqcli profile remove -n Production
 
 ### `query`
 
-Execute an SQL query and receive results in CSV format.
+Execute a query and receive results in CSV, JSON, or native format.
 
 Example:
 
@@ -1323,12 +1461,13 @@ seqcli query -q "select count(*) from stream group by @Level" --start="2018-02-2
 
 | Option | Description |
 | ------ | ----------- |
-| `-q`, `--query=VALUE` | The query to execute |
+| `-q`, `--query=VALUE` | The Seq query to execute |
 |       `--start=VALUE` | ISO 8601 date/time to query from |
 |       `--end=VALUE` | ISO 8601 date/time to query to |
 |       `--signal=VALUE` | A signal expression or list of intersected signal ids to apply, for example `signal-1,signal-2` |
 |       `--timeout=VALUE` | The execution timeout in milliseconds |
 |       `--json` | Print output in newline-delimited JSON (the default is plain text) |
+|       `--native` | Print output using Seq's native value syntax (ideal for agent usage) |
 |       `--no-color` | Don't colorize text output |
 |       `--force-color` | Force redirected output to have ANSI color (unless `--no-color` is also specified) |
 |       `--storage=VALUE` | The folder where `SeqCli.json` and other data will be stored; falls back to `SEQCLI_STORAGE_PATH` from the environment, then the `seqcli forwarder` service's configured storage path (Windows only), then the current user's home directory |
@@ -1344,14 +1483,15 @@ Create a retention policy.
 Example:
 
 ```
-seqcli retention create --after 30d --delete-all-events
+seqcli retention create --after 30d --data-source stream --delete-all
 ```
 
 | Option | Description |
 | ------ | ----------- |
 |       `--after=VALUE` | A duration after which the policy will delete events, e.g. `7d` |
-|       `--delete-all-events` | The policy should delete all events (currently the only supported option) |
-|       `--delete=VALUE` | Stream incoming events to this app instance as they're ingested; optionally accepts a signal expression limiting which events should be streamed |
+|       `--data-source=VALUE` | The data source to delete records from (`stream` for log events and traces, or `series` for metrics); defaults to `stream` |
+|       `--delete-all` | The policy should delete all records in the target data source after the specified duration |
+|       `--delete=VALUE` | A signal expression identifying events that should be deleted; not supported by the `series` data source |
 | `-s`, `--server=VALUE` | The URL of the Seq server; by default the `connection.serverUrl` config value will be used |
 | `-a`, `--apikey=VALUE` | The API key to use when connecting to the server; by default the `connection.apiKey` config value will be used |
 |       `--profile=VALUE` | A connection profile to use; by default the `connection.serverUrl` and `connection.apiKey` config values will be used |
@@ -1472,11 +1612,12 @@ seqcli search -f "@Exception like '%TimeoutException%'" -c 30
 | ------ | ----------- |
 | `-f`, `--filter=VALUE` | A filter to apply to the search, for example `Host = 'xmpweb-01.example.com'` |
 | `-c`, `--count=VALUE` | The maximum number of events to retrieve; the default is 1 |
-|       `--column=VALUE` | A column to display preceding each event's message; any Seq expression can be supplied, for example `OrderId`, `@SpanKind`, or `@Resource['service.name']`; this argument can be used multiple times, adding columns in order; applies to plain-text output only |
+|       `--column=VALUE` | A column to display preceding each event's message; any Seq expression can be supplied, for example `OrderId`, `@SpanKind`, or `@Resource.service.name`; this argument can be used multiple times, adding columns in order; applies to plain-text output only |
 |       `--no-signal-columns` | Do not show columns associated with the specified signal expression |
 |       `--start=VALUE` | ISO 8601 date/time to query from |
 |       `--end=VALUE` | ISO 8601 date/time to query to |
 |       `--json` | Print output in newline-delimited JSON (the default is plain text) |
+|       `--native` | Print output using Seq's native value syntax (ideal for agent usage) |
 |       `--no-color` | Don't colorize text output |
 |       `--force-color` | Force redirected output to have ANSI color (unless `--no-color` is also specified) |
 |       `--storage=VALUE` | The folder where `SeqCli.json` and other data will be stored; falls back to `SEQCLI_STORAGE_PATH` from the environment, then the `seqcli forwarder` service's configured storage path (Windows only), then the current user's home directory |
@@ -1487,6 +1628,26 @@ seqcli search -f "@Exception like '%TimeoutException%'" -c 30
 | `-s`, `--server=VALUE` | The URL of the Seq server; by default the `connection.serverUrl` config value will be used |
 | `-a`, `--apikey=VALUE` | The API key to use when connecting to the server; by default the `connection.apiKey` config value will be used |
 |       `--profile=VALUE` | A connection profile to use; by default the `connection.serverUrl` and `connection.apiKey` config values will be used |
+
+### `setting apply`
+
+Change a batch of runtime-configurable server settings together.
+
+Example:
+
+```
+seqcli setting apply -p InstanceTitle=Production -f OpenIdConnectClientSecret=secret.txt
+```
+
+| Option | Description |
+| ------ | ----------- |
+| `-p`, `--property=NAME=VALUE` | Specify setting names and values, e.g. `-p InstanceTitle=Production -p BackupsToKeep=3`; an empty value clears the setting |
+| `-f`, `--from-file=NAME=VALUE` | Read setting values from UTF-8 text files, e.g. `-f OpenIdConnectClientSecret=secret.txt` |
+|       `--from-stdin=VALUE` | Read the value of the named setting from `STDIN`, e.g. `--from-stdin=OpenIdConnectClientSecret` |
+| `-s`, `--server=VALUE` | The URL of the Seq server; by default the `connection.serverUrl` config value will be used |
+| `-a`, `--apikey=VALUE` | The API key to use when connecting to the server; by default the `connection.apiKey` config value will be used |
+|       `--profile=VALUE` | A connection profile to use; by default the `connection.serverUrl` and `connection.apiKey` config values will be used |
+|       `--storage=VALUE` | The folder where `SeqCli.json` and other data will be stored; falls back to `SEQCLI_STORAGE_PATH` from the environment, then the `seqcli forwarder` service's configured storage path (Windows only), then the current user's home directory |
 
 ### `setting clear`
 
@@ -1639,6 +1800,21 @@ seqcli signal update --json '{...}'
 |       `--profile=VALUE` | A connection profile to use; by default the `connection.serverUrl` and `connection.apiKey` config values will be used |
 |       `--storage=VALUE` | The folder where `SeqCli.json` and other data will be stored; falls back to `SEQCLI_STORAGE_PATH` from the environment, then the `seqcli forwarder` service's configured storage path (Windows only), then the current user's home directory |
 
+### `skills install`
+
+Install or update Seq agent skills.
+
+Example:
+
+```
+seqcli skills install --global --agent claude
+```
+
+| Option | Description |
+| ------ | ----------- |
+| `-g`, `--global` | Install skills to the agent's user-level directory (e.g. `~/.{agent}/skills`); the default is to install locally, in `./.{agent}/skills` |
+| `-a`, `--agent=VALUE` | The agent name to install skills for; the default is the generic name `agents` |
+
 ### `tail`
 
 Stream log events matching a filter.
@@ -1646,9 +1822,10 @@ Stream log events matching a filter.
 | Option | Description |
 | ------ | ----------- |
 | `-f`, `--filter=VALUE` | An optional server-side filter to apply to the stream, for example `@Level = 'Error'` |
-|       `--column=VALUE` | A column to display preceding each event's message; any Seq expression can be supplied, for example `OrderId`, `@SpanKind`, or `@Resource['service.name']`; this argument can be used multiple times, adding columns in order; applies to plain-text output only |
+|       `--column=VALUE` | A column to display preceding each event's message; any Seq expression can be supplied, for example `OrderId`, `@SpanKind`, or `@Resource.service.name`; this argument can be used multiple times, adding columns in order; applies to plain-text output only |
 |       `--no-signal-columns` | Do not show columns associated with the specified signal expression |
 |       `--json` | Print output in newline-delimited JSON (the default is plain text) |
+|       `--native` | Print output using Seq's native value syntax (ideal for agent usage) |
 |       `--no-color` | Don't colorize text output |
 |       `--force-color` | Force redirected output to have ANSI color (unless `--no-color` is also specified) |
 |       `--storage=VALUE` | The folder where `SeqCli.json` and other data will be stored; falls back to `SEQCLI_STORAGE_PATH` from the environment, then the `seqcli forwarder` service's configured storage path (Windows only), then the current user's home directory |
@@ -1704,16 +1881,16 @@ Display a trace as a tree of spans.
 Example:
 
 ```
-seqcli trace -i 7d4dedcc73b18e449e0e4ea08cbe346d --logs
+seqcli trace -i 7d4dedcc73b18e449e0e4ea08cbe346d --column @SpanId --logs
 ```
 
 | Option | Description |
 | ------ | ----------- |
 | `-i`, `--id=VALUE` | The id of the trace to display |
-|       `--span-id=VALUE` | The id of a span within the trace; when specified, only the subtree rooted at this span is shown |
 |       `--column=VALUE` | A column to display preceding each event's message; any Seq expression can be supplied, for example `OrderId`, `@SpanKind`, or `@Resource.service.name`; this argument can be used multiple times, adding columns in order |
 |       `--logs` | Include log events in the trace, in addition to spans |
 |       `--exceptions` | Include exception details, where present |
+|       `--span-id=VALUE` | The id of a span within the trace; when specified, only the subtree rooted at this span is shown |
 |       `--json` | Print the trace as a single JSON document, with spans and log events nested under their parents (the default is plain text) |
 |       `--no-color` | Don't colorize text output |
 |       `--force-color` | Force redirected output to have ANSI color (unless `--no-color` is also specified) |
@@ -1814,6 +1991,93 @@ seqcli user update --json '{...}'
 
 Print the current executable version.
 
+### `view create`
+
+Create a metrics view.
+
+Example:
+
+```
+seqcli view create -t 'API' -g '@Scope.name' -f "@Resource.service.name = 'seq_cafe_web'"
+```
+
+| Option | Description |
+| ------ | ----------- |
+| `-t`, `--title=VALUE` | A title for the view |
+|       `--description=VALUE` | A description for the view |
+| `-f`, `--filter=VALUE` | Expression filter to associate with the view |
+| `-g`, `--group=VALUE` | Group key expression to associate with the view; this argument can be used multiple times |
+|       `--protected` | Specify that the view is editable only by administrators |
+| `-s`, `--server=VALUE` | The URL of the Seq server; by default the `connection.serverUrl` config value will be used |
+| `-a`, `--apikey=VALUE` | The API key to use when connecting to the server; by default the `connection.apiKey` config value will be used |
+|       `--profile=VALUE` | A connection profile to use; by default the `connection.serverUrl` and `connection.apiKey` config values will be used |
+|       `--json` | Print output in newline-delimited JSON (the default is plain text) |
+|       `--no-color` | Don't colorize text output |
+|       `--force-color` | Force redirected output to have ANSI color (unless `--no-color` is also specified) |
+|       `--storage=VALUE` | The folder where `SeqCli.json` and other data will be stored; falls back to `SEQCLI_STORAGE_PATH` from the environment, then the `seqcli forwarder` service's configured storage path (Windows only), then the current user's home directory |
+
+### `view list`
+
+List available metrics views.
+
+Example:
+
+```
+seqcli view list
+```
+
+| Option | Description |
+| ------ | ----------- |
+| `-t`, `--title=VALUE` | The title of the view(s) to list |
+| `-i`, `--id=VALUE` | The id of a single view to list |
+| `-o`, `--owner=VALUE` | The id of the user to list views for; by default, shared views are listed |
+|       `--json` | Print output in newline-delimited JSON (the default is plain text) |
+|       `--no-color` | Don't colorize text output |
+|       `--force-color` | Force redirected output to have ANSI color (unless `--no-color` is also specified) |
+|       `--storage=VALUE` | The folder where `SeqCli.json` and other data will be stored; falls back to `SEQCLI_STORAGE_PATH` from the environment, then the `seqcli forwarder` service's configured storage path (Windows only), then the current user's home directory |
+| `-s`, `--server=VALUE` | The URL of the Seq server; by default the `connection.serverUrl` config value will be used |
+| `-a`, `--apikey=VALUE` | The API key to use when connecting to the server; by default the `connection.apiKey` config value will be used |
+|       `--profile=VALUE` | A connection profile to use; by default the `connection.serverUrl` and `connection.apiKey` config values will be used |
+
+### `view remove`
+
+Remove a metrics view from the server.
+
+Example:
+
+```
+seqcli view remove -t 'Test View'
+```
+
+| Option | Description |
+| ------ | ----------- |
+| `-t`, `--title=VALUE` | The title of the view(s) to remove |
+| `-i`, `--id=VALUE` | The id of a single view to remove |
+| `-o`, `--owner=VALUE` | The id of the user to remove views for; by default, shared views are removed |
+| `-s`, `--server=VALUE` | The URL of the Seq server; by default the `connection.serverUrl` config value will be used |
+| `-a`, `--apikey=VALUE` | The API key to use when connecting to the server; by default the `connection.apiKey` config value will be used |
+|       `--profile=VALUE` | A connection profile to use; by default the `connection.serverUrl` and `connection.apiKey` config values will be used |
+|       `--storage=VALUE` | The folder where `SeqCli.json` and other data will be stored; falls back to `SEQCLI_STORAGE_PATH` from the environment, then the `seqcli forwarder` service's configured storage path (Windows only), then the current user's home directory |
+
+### `view update`
+
+Update an existing metrics view.
+
+Example:
+
+```
+seqcli view update --json '{...}'
+```
+
+| Option | Description |
+| ------ | ----------- |
+|       `--json=VALUE` | The updated view in JSON format; this can be produced using `seqcli view list --json` |
+|       `--json-stdin` | Read the updated view as JSON from `STDIN` |
+| `-s`, `--server=VALUE` | The URL of the Seq server; by default the `connection.serverUrl` config value will be used |
+| `-a`, `--apikey=VALUE` | The API key to use when connecting to the server; by default the `connection.apiKey` config value will be used |
+|       `--profile=VALUE` | A connection profile to use; by default the `connection.serverUrl` and `connection.apiKey` config values will be used |
+|       `--storage=VALUE` | The folder where `SeqCli.json` and other data will be stored; falls back to `SEQCLI_STORAGE_PATH` from the environment, then the `seqcli forwarder` service's configured storage path (Windows only), then the current user's home directory |
+
 ### `workspace create`
 
 Create a workspace.
@@ -1828,7 +2092,7 @@ seqcli workspace create -t 'My Workspace' -c signal-314159 -c dashboard-628318
 | ------ | ----------- |
 | `-t`, `--title=VALUE` | A title for the workspace |
 |       `--description=VALUE` | A description for the workspace |
-| `-c`, `--content=VALUE` | The id of a dashboard, signal, or saved query to include in the workspace |
+| `-c`, `--content=VALUE` | The id of a dashboard, signal, saved query, or view to include in the workspace |
 |       `--protected` | Specify that the workspace is editable only by administrators |
 | `-s`, `--server=VALUE` | The URL of the Seq server; by default the `connection.serverUrl` config value will be used |
 | `-a`, `--apikey=VALUE` | The API key to use when connecting to the server; by default the `connection.apiKey` config value will be used |
