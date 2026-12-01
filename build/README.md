@@ -69,8 +69,8 @@ NuGet and npm use [trusted publishing](https://learn.microsoft.com/nuget/nuget-o
 |---|---|---|---|---|
 | Pull request | no | no | no | no |
 | Push to `dev` | no | no | no | no |
-| Push to `main` | yes, `v<version>` | release version | `datalust/seqcli:<version>` | release, dist-tag `latest` |
-| Manual run, `publish` checked | yes (prerelease unless on `main`) | prerelease version unless on `main` | `datalust/seqcli:<version>` | prerelease (dist-tag `dev`) unless on `main` |
+| Push to `main` | yes, `v<version>` | release version | `datalust/seqcli:<version>`, `:<major>`, `:<major>.<minor>` and `:latest` | release, dist-tag `latest` |
+| Manual run, `publish` checked | yes (prerelease unless on `main`) | prerelease version unless on `main` | `datalust/seqcli:<version>` (plus `:<major>`, `:<major>.<minor>` and `:latest` on `main`) | prerelease (dist-tag `dev`) unless on `main` |
 | Manual run, `publish` unchecked | no (CI skips its jobs) | no | no | no |
 
 To publish a release from `dev` (for example a preview build), run the workflow manually from the Actions tab with the **Publish a GitHub release and packages** input checked; this also publishes to NuGet, npm and Docker Hub. The release is marked as a prerelease because the branch is not `main`.
