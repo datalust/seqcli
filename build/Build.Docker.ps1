@@ -31,7 +31,7 @@ function Build-DockerImage($arch)
     & dotnet publish src/SeqCli/SeqCli.csproj -c Release -f $framework -r $rid --self-contained /p:VersionPrefix=$version /p:PublishSingleFile=true
     if($LASTEXITCODE -ne 0) { exit 2 }
 
-    & docker buildx build --platform "$($arch.platform)" -f dockerfiles/seqcli/$rid.Dockerfile -t "$image:$version-$($arch.rid)" .
+    & docker buildx build --platform "$($arch.platform)" -f dockerfiles/seqcli/$rid.Dockerfile -t "$($image):$version-$($arch.rid)" .
     if($LASTEXITCODE -ne 0) { exit 3 }
 }
 
@@ -49,7 +49,7 @@ function Publish-DockerImage($arch)
 {
     $ErrorActionPreference = "SilentlyContinue"
 
-    & docker push "$image:$version-$($arch.rid)"
+    & docker push "$($image):$version-$($arch.rid)"
     if($LASTEXITCODE -ne 0) { exit 3 }
 
     $ErrorActionPreference = "Stop"
@@ -59,14 +59,14 @@ function Publish-DockerManifest($archs)
 {
     $images = ""
     foreach ($arch in $archs) {
-        $images += "$image:$version-$($arch.rid) "
+        $images += "$($image):$version-$($arch.rid) "
     }
 
     # We use `invoke-expression` here so each tag is treated as a separate arg
-    invoke-expression "docker manifest create $image:$version $images"
+    invoke-expression "docker manifest create $($image):$version $images"
     if ($LASTEXITCODE) { exit 4 }
 
-    docker manifest push $image:$version
+    docker manifest push $($image):$version
     if ($LASTEXITCODE) { exit 4 }
 }
 
