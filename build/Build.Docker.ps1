@@ -66,7 +66,7 @@ function Publish-DockerManifest($archs)
     invoke-expression "docker manifest create $($image):$version $images"
     if ($LASTEXITCODE) { exit 4 }
 
-    docker manifest push $($image):$version
+    docker manifest push "$($image):$version"
     if ($LASTEXITCODE) { exit 4 }
 }
 
